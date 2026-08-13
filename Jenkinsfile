@@ -3,11 +3,13 @@ pipeline {
     agent any
 
     tools {
+        // Asegúrate de que en 'Manage Jenkins -> Global Tool Configuration' 
+        // el nombre de la herramienta JDK coincida exacto con 'JDK21'
         jdk 'JDK21'
     }
 
     environment {
-        APP_NAME = 'spring-boot-api-rest-persona'
+        APP_NAME = 'servicio-usuarios-dockerizado'
         MAVEN_OPTS = '-Xmx1024m'
     }
 
@@ -15,7 +17,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Clonando repositorio desde GitHub...'
+                echo "Clonando repositorio: https://github.com/capacitjava/${APP_NAME}"
                 checkout scm
             }
         }
@@ -28,37 +30,24 @@ pipeline {
             }
         }
 
-        stage('Limpiar Proyecto') {
+        stage('Limpiar y Compilar') {
             steps {
-                echo 'Ejecutando clean...'
-                sh './mvnw clean'
-            }
-        }
-
-        stage('Compilar Aplicación') {
-            steps {
-                echo 'Compilando proyecto Spring Boot...'
-                sh './mvnw compile'
+                echo 'Limpiando y compilando proyecto Spring Boot...'
+                sh './mvnw clean compile'
             }
         }
 
         stage('Pruebas Unitarias') {
             steps {
-                echo 'Ejecutando pruebas unitarias...'
-                sh './mvnw test -DskipTests'
-            }
-        }
-
-        stage('Pruebas de Integración') {
-            steps {
-                echo 'Ejecutando pruebas de integración...'
-                sh './mvnw verify -DskipTests'
+                echo 'Ejecutando prueba unitaria específica: UsuarioControllerPruebaUnitariaJunitTest...'
+                // Ejecuta únicamente tu clase de prueba JUnit
+                sh './mvnw test -Dtest=UsuarioControllerPruebaUnitariaJunitTest'
             }
         }
 
         stage('Empaquetar JAR') {
             steps {
-                echo 'Generando artefacto JAR...'
+                echo 'Generando artefacto JAR (omitiendo tests para no repetirlos)...'
                 sh './mvnw package -DskipTests'
             }
         }
@@ -73,17 +62,16 @@ pipeline {
     }
 
     post {
-
         success {
-            echo 'Pipeline ejecutado correctamente.'
+            echo "El pipeline para ${APP_NAME} finalizó con éxito."
         }
-
         failure {
-            echo 'El pipeline falló.'
+            echo "Falló la construcción o las pruebas unitarias en ${APP_NAME}."
         }
-
         always {
-            echo 'Fin de ejecución Jenkins.'
+            // Publica el reporte visual de JUnit en Jenkins si existen resultados
+            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
+            echo 'Fin de ejecución en Jenkins.'
         }
     }
 }

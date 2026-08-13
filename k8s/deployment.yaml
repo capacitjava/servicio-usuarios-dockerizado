@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: springboot-api
+  labels:
+    app: springboot-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: #4 espacios
+      app: springboot-api #6 espacios
+  template:
+    metadata:
+      labels:
+        app: springboot-api #8 espacios
+    spec:
+      containers:
+        - name: servicio-usuarios-dockerizado # 8espacios
+          image: servicio-usuarios-dockerizado.jar:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 7575 #12 espacios
